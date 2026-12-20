@@ -207,7 +207,12 @@ def tag_tool(name, url, repo_dir):
             print(f"    ! could not parse tags from reply — falling back to offline tags"
                   f"\n      reply began: {raw[:120]!r}")
         except urllib.error.HTTPError as e:
-            print(f"    ! API error {e.code} — falling back to offline tags")
+            # show the API's own reason (bad key, no credit, unknown model, …)
+            try:
+                why = json.loads(e.read().decode("utf-8", "replace"))["error"]["message"]
+            except Exception:
+                why = e.reason
+            print(f"    ! API error {e.code}: {why}\n      falling back to offline tags")
         except Exception as e:
             print(f"    ! API call failed ({e}) — falling back to offline tags")
     # offline fallback
@@ -287,6 +292,11 @@ def main(argv):
                 continue
 
         tags_, desc, how = tag_tool(name, url, dest)
+        if noclone and not (tags_ and desc):
+            # nothing on disk to tag from and no model reply: an empty record
+            # would break the index invariants (no empty tags/desc)
+            print("    ✗ no tags/description available — not added (fix the API error and re-run)")
+            continue
         rec = {"name": name, "url": url, "tags": tags_, "desc": desc}
         records.append(rec); names.add(name); urlset.add(nu); added += 1
         print(f"    ✓ tagged ({how}): {tags_}")
