@@ -1,4 +1,4 @@
-# 🛡 Security Toolkit
+# 🛡 Cybersecurity Toolkit
 
 A fast, searchable directory of **5,300+ offensive and defensive cybersecurity tools**.
 
