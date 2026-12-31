@@ -39,6 +39,22 @@ Built by [João Varelas](https://vrls.ws) —
 
 
 
+## License & Scope
+
+This project is dual-licensed:
+
+- **Code** (`bin/`, `web/`, `build.py`) — [MIT License](LICENSE).
+- **Catalog data** (`index.jsonl`, `tags.json`) — [Creative Commons Attribution 4.0
+  (CC BY 4.0)](LICENSE-DATA), © 2026 João Varelas. Reuse the catalog freely, including
+  commercially, with credit:
+  *"Data from the Security Toolkit by João Varelas, licensed CC BY 4.0."*
+
+Each tool listed in the catalog is the property of its respective authors, under its **own
+upstream license**. This project only indexes public repositories — it does not own or
+redistribute their source code (`repos/` is not part of this repository; tools are
+re-clonable via `bin/tool-add`). Descriptions are original summaries; tool names and URLs
+are facts.
+
 ## Disclaimer
 
 All tools listed here are indexed from **public repositories** and are **not authored,

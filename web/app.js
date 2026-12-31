@@ -37,9 +37,30 @@
   // fetch + render README live from GitHub (server-rendered HTML, CORS-enabled).
   // cached in memory + sessionStorage to spare the 60-req/hr unauth rate limit.
   const readmeCache = {};
+  // GitHub's rendered-README HTML rewrites markdown-syntax links/images to absolute
+  // URLs, but leaves relative URLs inside raw <img>/<a> HTML tags untouched (e.g.
+  // src="radareeye.png"). Served from our own origin those 404, so resolve them against
+  // the repo's default branch on GitHub.
+  function absolutizeReadme(html, owner, repo) {
+    const RAW = `https://raw.githubusercontent.com/${owner}/${repo}/HEAD/`;
+    const BLOB = `https://github.com/${owner}/${repo}/blob/HEAD/`;
+    // leave absolute, protocol-relative, data:, mailto:, in-page, and root-relative URLs alone
+    const skip = u => !u || /^(https?:)?\/\//i.test(u) || /^(data:|mailto:|#|blob:|javascript:|\/)/i.test(u);
+    const norm = p => p.replace(/^\.\//, "");
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("img[src]").forEach(img => {
+      const s = img.getAttribute("src");
+      if (!skip(s)) { img.setAttribute("src", RAW + norm(s)); img.removeAttribute("srcset"); }
+    });
+    doc.querySelectorAll("a[href]").forEach(a => {
+      const h = a.getAttribute("href");
+      if (!skip(h)) a.setAttribute("href", BLOB + norm(h));
+    });
+    return doc.body.innerHTML;
+  }
   function loadReadme(owner, repo, el) {
     const key = owner + "/" + repo;
-    const hit = readmeCache[key] || sessionStorage.getItem("rm:" + key);
+    const hit = readmeCache[key] || sessionStorage.getItem("rm2:" + key);
     if (hit) { readmeCache[key] = hit; el.innerHTML = hit; return; }
     el.innerHTML = '<div class="readme-status">loading README from github…</div>';
     fetch(`https://api.github.com/repos/${owner}/${repo}/readme`,
@@ -50,9 +71,10 @@
         if (!r.ok) throw new Error("GitHub returned HTTP " + r.status);
         return r.text();
       })
-      .then(html => {
+      .then(raw => {
+        const html = absolutizeReadme(raw, owner, repo);
         readmeCache[key] = html;
-        try { sessionStorage.setItem("rm:" + key, html); } catch (e) {}
+        try { sessionStorage.setItem("rm2:" + key, html); } catch (e) {}
         if (document.body.contains(el)) el.innerHTML = html;   // ignore if navigated away
       })
       .catch(err => {
