@@ -32,8 +32,13 @@ def _load_env(path):
         pass
 _load_env(BASE / ".env")
 
-MODEL     = os.environ.get("STK_MODEL", "claude-sonnet-5")
-API_KEY   = os.environ.get("ANTHROPIC_API_KEY", "")
+MODEL     = os.environ.get("STK_MODEL") or os.environ.get("ANTHROPIC_MODEL") or "claude-sonnet-5"
+# auth token (proxies/compat endpoints) wins over a classic api key
+API_KEY   = os.environ.get("ANTHROPIC_AUTH_TOKEN") or os.environ.get("ANTHROPIC_API_KEY", "")
+# base url lets the tagger run against an Anthropic-compatible proxy (DeepSeek, etc.)
+API_URL   = os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com").rstrip("/")
+if not API_URL.endswith("/messages"):
+    API_URL = API_URL + "/v1/messages"
 
 # ---- vocabulary + resolver -------------------------------------------------
 tags = json.load(open(TAGS_JSON))
@@ -121,8 +126,10 @@ def call_api(prompt, retries=3):
                        "messages": [{"role": "user", "content": prompt}]}).encode()
     for attempt in range(retries):
         try:
-            req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body,
-                headers={"x-api-key": API_KEY, "anthropic-version": "2023-06-01",
+            req = urllib.request.Request(API_URL, data=body,
+                headers={"x-api-key": API_KEY,
+                         "authorization": f"Bearer {API_KEY}",
+                         "anthropic-version": "2023-06-01",
                          "content-type": "application/json"})
             with urllib.request.urlopen(req, timeout=90) as r:
                 reply = json.load(r)
